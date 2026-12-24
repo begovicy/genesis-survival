@@ -2,14 +2,16 @@
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
 import sys
 from collections import defaultdict
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 MAX_ROWS = 1_000_000
+MAX_BYTES = 100_000_000
 
 def estimate(records):
     """Records are (time, event) pairs: event=1 observed, 0 right censored."""
@@ -31,7 +33,7 @@ def estimate(records):
     median=None
     for t,(c,d) in sorted(counts.items()):
         if d:
-            survival*=1-d/risk
+            survival*=(risk-d)/risk
             if d<risk:
                 greenwood+=d/(risk*(risk-d))
         if survival<=0:
@@ -52,7 +54,7 @@ def estimate(records):
                 return math.exp(-math.exp(z))
             interval=[inv(transform+1.959963984540054*se),
                       inv(transform-1.959963984540054*se)]
-        if median is None and survival<=.5: median=t
+        if median is None and (survival<=.5 or math.isclose(survival,.5,rel_tol=0,abs_tol=1e-12)): median=t
         timeline.append({"time":t,"at_risk":risk,"events":d,"censored":c,
                          "survival":survival,"greenwood_variance":variance,
                          "pointwise_ci95":interval})
@@ -77,22 +79,42 @@ def restricted_mean(estimate_result,tau):
         prev=t
     return math.fsum(terms)
 
-def load_cohorts(path):
-    groups=defaultdict(list)
-    with Path(path).open(encoding="utf-8-sig",newline="") as stream:
-        reader=csv.DictReader(stream)
-        if not reader.fieldnames or any(reader.fieldnames.count(c)!=1 for c in ("time","event","group")):
+def read_snapshot(path):
+    # Hash and analyze exactly the same bounded byte sequence.
+    with Path(path).open("rb") as stream:
+        raw = stream.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        raise ValueError("CSV exceeds 100 MB")
+    return raw
+
+def parse_cohorts(raw):
+    groups = defaultdict(list)
+    with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, strict=True)
+        if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames) or not {"time","event","group"}.issubset(reader.fieldnames):
             raise ValueError("CSV requires unique time,event,group columns")
         for i,row in enumerate(reader,2):
-            if i-1>MAX_ROWS: raise ValueError("record limit exceeded")
+            if i-1 > MAX_ROWS:
+                raise ValueError("record limit exceeded")
             try:
-                if not row["group"] or not row["group"].strip():raise ValueError("empty group")
-                groups[row["group"]].append((float(row["time"]),int(row["event"])))
-                if len(groups)>1000:raise ValueError("group limit exceeded")
+                if None in row or any(v is None for v in row.values()):
+                    raise ValueError("inconsistent row width")
+                if not row["group"].strip() or len(row["group"]) > 256:
+                    raise ValueError("invalid group label")
+                t,event = float(row["time"]),int(row["event"])
+                if not math.isfinite(t) or not 0 <= t <= 1e12 or event not in (0,1):
+                    raise ValueError("invalid time or event")
+                groups[row["group"]].append((t,event))
+                if len(groups)>1000:
+                    raise ValueError("group limit exceeded")
             except (TypeError,ValueError) as exc:
-                raise ValueError(f"invalid CSV row {i}") from exc
-    if not groups:raise ValueError("empty cohort")
+                raise ValueError(f"invalid CSV record {i}") from exc
+    if not groups:
+        raise ValueError("empty cohort")
     return groups
+
+def load_cohorts(path):
+    return parse_cohorts(read_snapshot(path))
 
 def analyze(groups,tau=None):
     results={name:estimate(rows) for name,rows in sorted(groups.items())}
@@ -108,11 +130,9 @@ def main(argv=None):
     p.add_argument("--output",type=Path)
     args=p.parse_args(argv)
     try:
-        before=hashlib.sha256(args.csv.read_bytes()).hexdigest() if args.csv.stat().st_size<=100_000_000 else None
-        if before is None:raise ValueError("CSV exceeds 100 MB")
-        result=analyze(load_cohorts(args.csv),args.tau)
-        if hashlib.sha256(args.csv.read_bytes()).hexdigest()!=before:raise ValueError("input changed")
-        result["input_sha256"]=before
+        raw=read_snapshot(args.csv)
+        result=analyze(parse_cohorts(raw),args.tau)
+        result["input_sha256"]=hashlib.sha256(raw).hexdigest()
         report=json.dumps(result,indent=2,allow_nan=False)+"\n"
         if args.output:
             with args.output.open("x",encoding="utf-8",newline="\n") as stream:stream.write(report)

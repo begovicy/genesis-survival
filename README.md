@@ -25,7 +25,7 @@ CSV requires time, event and group columns. Event 1 is the observed endpoint; 0 
 
 The estimator assumes independent observations and noninformative right censoring. Delayed entry, interval censoring, competing risks, clustered observations, adjusted treatment effects, and informative censoring are not supported. Pointwise intervals are asymptotic, not simultaneous bands. Restricted means are descriptive estimates, not causal effects; no uncertainty interval is supplied for RMST. The tool does not infer diagnoses, recommend treatment, claim drug efficacy, or replace medical/statistical review.
 
-See [validation notes](docs/validation.md) for hand-calculated checks. Clinical and external statistical validation have not been performed. MIT license.
+See [validation notes](docs/validation.md) for hand-calculated checks. The numerical verification suite includes 500 seeded synthetic cohorts compared with a separate exact-rational reference and 150 median boundary cases. See [verification contract](docs/verification.md). Clinical and external statistical validation have not been performed. MIT license.
 
 ## Computational demonstration
 
