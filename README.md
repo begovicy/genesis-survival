@@ -36,3 +36,7 @@ Kaplan-Meier estimation on fabricated example cohorts, not patient data. This an
 ## Example output
 
 [Captured CLI output](assets/cli-output.txt) from the documented example. [Reproduction script](https://github.com/begovicy/begovicy/blob/main/tools/capture_cli.py).
+
+### Analysis extension
+
+Repeat --landmark TIME to report right-continuous survival, pointwise interval and risk counts before/after that time, within every cohort's observed follow-up. Not a clinical prediction.

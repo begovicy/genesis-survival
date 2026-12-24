@@ -62,6 +62,23 @@ def estimate(records):
     return {"n":n,"events":sum(x["events"] for x in timeline),
             "median_time":median,"timeline":timeline}
 
+def landmark(estimate_result,time):
+    """Right-continuous KM survival and risk counts at a supported landmark."""
+    timeline=estimate_result["timeline"]
+    if type(time) not in (int,float) or not math.isfinite(time) or not 0<=time<=timeline[-1]["time"]:
+        raise ValueError("landmark must be within observed follow-up")
+    survival=1.0
+    risk=estimate_result["n"]
+    interval=None
+    for row in timeline:
+        if row["time"]>time:break
+        survival=row["survival"]
+        interval=row["pointwise_ci95"]
+        risk=row["at_risk"]-row["events"]-row["censored"]
+        if row["time"]==time:
+            return {"time":time,"survival":survival,"at_risk_before":row["at_risk"],"at_risk_after":risk,"pointwise_ci95":interval}
+    return {"time":time,"survival":survival,"at_risk_before":risk,"at_risk_after":risk,"pointwise_ci95":interval}
+
 def restricted_mean(estimate_result,tau):
     if type(tau) not in (int,float) or not math.isfinite(tau) or tau<0:
         raise ValueError("tau must be finite and nonnegative")
@@ -116,10 +133,13 @@ def parse_cohorts(raw):
 def load_cohorts(path):
     return parse_cohorts(read_snapshot(path))
 
-def analyze(groups,tau=None):
+def analyze(groups,tau=None,landmarks=()):
     results={name:estimate(rows) for name,rows in sorted(groups.items())}
     if tau is not None:
         for r in results.values():r["restricted_mean_time"]=restricted_mean(r,tau)
+    if landmarks:
+        if len(landmarks)>100:raise ValueError("maximum 100 landmarks")
+        for r in results.values():r["landmarks"]=[landmark(r,t) for t in landmarks]
     return {"version":VERSION,"method":"Kaplan-Meier; pointwise log-log Greenwood CI",
             "tau":tau,"groups":results}
 
@@ -127,11 +147,12 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("csv",type=Path)
     p.add_argument("--tau",type=float)
+    p.add_argument("--landmark",type=float,action="append",default=[])
     p.add_argument("--output",type=Path)
     args=p.parse_args(argv)
     try:
         raw=read_snapshot(args.csv)
-        result=analyze(parse_cohorts(raw),args.tau)
+        result=analyze(parse_cohorts(raw),args.tau,args.landmark)
         result["input_sha256"]=hashlib.sha256(raw).hexdigest()
         report=json.dumps(result,indent=2,allow_nan=False)+"\n"
         if args.output:
