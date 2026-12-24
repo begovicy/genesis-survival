@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/cover.png" width="100%" alt="genesis-survival research project cover" />
-</p>
-
 # genesis-survival
 
 An offline, dependency-free implementation of Kaplan-Meier estimation for right-censored time-to-event data. Designed for transparent computational biology methodology experiments, not clinical decisions.
@@ -33,12 +29,10 @@ See [validation notes](docs/validation.md) for hand-calculated checks. Clinical 
 
 ## Computational demonstration
 
-![Kaplan-Meier estimation on fabricated example cohorts, not patient data.](assets/demo.gif)
+[Watch the simulation GIF](assets/demo.gif)
 
 Kaplan-Meier estimation on fabricated example cohorts, not patient data. This animation is generated from the implementation and its documented example, not a measured physical or clinical experiment. [MP4 video](assets/demo.mp4) | [Result still](assets/result.png) | [Open media generation source](https://github.com/begovicy/begovicy/blob/main/tools/render_media.py).
 
-## Actual command-line output
+## Example output
 
-![Captured output from a real execution of the CLI](assets/cli-preview.png)
-
-This image renders an excerpt of actual output, not a separate graphical interface. [Full captured output](assets/cli-output.txt) · [Reproduction script and example fixtures](https://github.com/begovicy/begovicy/blob/main/tools/capture_cli.py). The capture uses public or fabricated example inputs; temporary directory paths are redacted.
+[Captured CLI output](assets/cli-output.txt) from the documented example. [Reproduction script](https://github.com/begovicy/begovicy/blob/main/tools/capture_cli.py).
