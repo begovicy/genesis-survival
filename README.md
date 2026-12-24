@@ -40,3 +40,15 @@ Kaplan-Meier estimation on fabricated example cohorts, not patient data. This an
 ### Analysis extension
 
 Repeat --landmark TIME to report right-continuous survival, pointwise interval and risk counts before/after that time, within every cohort's observed follow-up. Not a clinical prediction.
+
+### Advanced numerical diagnostics
+
+Compare two distinct groups at shared observed landmark times with the CLI below. The difference is comparison minus reference survival probability; the two risk counts and pointwise intervals are preserved. No contrast confidence interval, causal effect or hypothesis test is implied.
+
+    python genesis.py examples/synthetic.csv --tau 4 --landmark 1 --landmark 2 --landmark 3 --landmark 4 --reference A --comparison B
+
+![Computed diagnostic walkthrough](docs/landmark-contrast.gif)
+
+[MP4](docs/landmark-contrast.mp4) | [Full-size result](docs/landmark-contrast.png)
+
+Reproduce with Python, Pillow and FFmpeg: python tools/render_diagnostics.py. The graphs use bundled illustrative inputs and actual numerical results.

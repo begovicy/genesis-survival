@@ -62,22 +62,33 @@ def estimate(records):
     return {"n":n,"events":sum(x["events"] for x in timeline),
             "median_time":median,"timeline":timeline}
 
+from bisect import bisect_right
+
 def landmark(estimate_result,time):
     """Right-continuous KM survival and risk counts at a supported landmark."""
     timeline=estimate_result["timeline"]
     if type(time) not in (int,float) or not math.isfinite(time) or not 0<=time<=timeline[-1]["time"]:
         raise ValueError("landmark must be within observed follow-up")
-    survival=1.0
-    risk=estimate_result["n"]
-    interval=None
-    for row in timeline:
-        if row["time"]>time:break
-        survival=row["survival"]
-        interval=row["pointwise_ci95"]
-        risk=row["at_risk"]-row["events"]-row["censored"]
-        if row["time"]==time:
-            return {"time":time,"survival":survival,"at_risk_before":row["at_risk"],"at_risk_after":risk,"pointwise_ci95":interval}
-    return {"time":time,"survival":survival,"at_risk_before":risk,"at_risk_after":risk,"pointwise_ci95":interval}
+    index=bisect_right(timeline,time,key=lambda row:row["time"])-1
+    if index<0:
+        return {"time":time,"survival":1.0,"at_risk_before":estimate_result["n"],
+                "at_risk_after":estimate_result["n"],"pointwise_ci95":None}
+    row=timeline[index]
+    risk=row["at_risk"]-row["events"]-row["censored"]
+    return {"time":time,"survival":row["survival"],
+            "at_risk_before":row["at_risk"] if row["time"]==time else risk,
+            "at_risk_after":risk,"pointwise_ci95":row["pointwise_ci95"]}
+
+def landmark_contrast(reference,comparison,times):
+    """Descriptive survival-probability differences within common follow-up."""
+    if not isinstance(times,(list,tuple)) or not 1<=len(times)<=100:
+        raise ValueError("provide 1 to 100 landmark times")
+    result=[]
+    for t in times:
+        a=landmark(reference,t);b=landmark(comparison,t)
+        result.append({"time":t,"reference":a,"comparison":b,
+                       "difference":b["survival"]-a["survival"]})
+    return result
 
 def restricted_mean(estimate_result,tau):
     if type(tau) not in (int,float) or not math.isfinite(tau) or tau<0:
@@ -148,11 +159,20 @@ def main(argv=None):
     p.add_argument("csv",type=Path)
     p.add_argument("--tau",type=float)
     p.add_argument("--landmark",type=float,action="append",default=[])
+    p.add_argument("--reference",help="reference group for descriptive landmark contrasts")
+    p.add_argument("--comparison",help="comparison group; requires --reference and --landmark")
     p.add_argument("--output",type=Path)
     args=p.parse_args(argv)
     try:
         raw=read_snapshot(args.csv)
         result=analyze(parse_cohorts(raw),args.tau,args.landmark)
+        if args.reference is not None or args.comparison is not None:
+            groups=result["groups"]
+            if args.reference not in groups or args.comparison not in groups or args.reference==args.comparison:
+                raise ValueError("choose two distinct existing groups")
+            result["landmark_contrast"]={"reference":args.reference,"comparison":args.comparison,
+                "interpretation":"descriptive probability difference, not a causal effect or hypothesis test",
+                "rows":landmark_contrast(groups[args.reference],groups[args.comparison],args.landmark)}
         result["input_sha256"]=hashlib.sha256(raw).hexdigest()
         report=json.dumps(result,indent=2,allow_nan=False)+"\n"
         if args.output:
