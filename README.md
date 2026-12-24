@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/cover.png" width="100%" alt="genesis-survival research project cover" />
+</p>
+
 # genesis-survival
 
 An offline, dependency-free implementation of Kaplan-Meier estimation for right-censored time-to-event data. Designed for transparent computational biology methodology experiments, not clinical decisions.
@@ -26,3 +30,9 @@ CSV requires time, event and group columns. Event 1 is the observed endpoint; 0 
 The estimator assumes independent observations and noninformative right censoring. Delayed entry, interval censoring, competing risks, clustered observations, adjusted treatment effects, and informative censoring are not supported. Pointwise intervals are asymptotic, not simultaneous bands. Restricted means are descriptive estimates, not causal effects; no uncertainty interval is supplied for RMST. The tool does not infer diagnoses, recommend treatment, claim drug efficacy, or replace medical/statistical review.
 
 See [validation notes](docs/validation.md) for hand-calculated checks. Clinical and external statistical validation have not been performed. MIT license.
+
+## Computational demonstration
+
+![Kaplan-Meier estimation on fabricated example cohorts, not patient data.](assets/demo.gif)
+
+Kaplan-Meier estimation on fabricated example cohorts, not patient data. This animation is generated from the implementation and its documented example, not a measured physical or clinical experiment. [MP4 video](assets/demo.mp4) | [Result still](assets/result.png) | [Open media generation source](https://github.com/begovicy/begovicy/blob/main/tools/render_media.py).
