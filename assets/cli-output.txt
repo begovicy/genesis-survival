@@ -1,0 +1,123 @@
+$ python genesis.py examples/synthetic.csv --tau 4
+{
+  "version": "0.1.0",
+  "method": "Kaplan-Meier; pointwise log-log Greenwood CI",
+  "tau": 4.0,
+  "groups": {
+    "A": {
+      "n": 4,
+      "events": 2,
+      "median_time": 3.0,
+      "timeline": [
+        {
+          "time": 1.0,
+          "at_risk": 4,
+          "events": 1,
+          "censored": 0,
+          "survival": 0.75,
+          "greenwood_variance": 0.046875,
+          "pointwise_ci95": [
+            0.12794691759514576,
+            0.9605486422850784
+          ]
+        },
+        {
+          "time": 2.0,
+          "at_risk": 3,
+          "events": 0,
+          "censored": 1,
+          "survival": 0.75,
+          "greenwood_variance": 0.046875,
+          "pointwise_ci95": [
+            0.12794691759514576,
+            0.9605486422850784
+          ]
+        },
+        {
+          "time": 3.0,
+          "at_risk": 2,
+          "events": 1,
+          "censored": 0,
+          "survival": 0.375,
+          "greenwood_variance": 0.08203125,
+          "pointwise_ci95": [
+            0.010971121574844568,
+            0.8080010724813436
+          ]
+        },
+        {
+          "time": 4.0,
+          "at_risk": 1,
+          "events": 0,
+          "censored": 1,
+          "survival": 0.375,
+          "greenwood_variance": 0.08203125,
+          "pointwise_ci95": [
+            0.010971121574844568,
+            0.8080010724813436
+          ]
+        }
+      ],
+      "restricted_mean_time": 2.875
+    },
+    "B": {
+      "n": 4,
+      "events": 2,
+      "median_time": 4.0,
+      "timeline": [
+        {
+          "time": 2.0,
+          "at_risk": 4,
+          "events": 1,
+          "censored": 0,
+          "survival": 0.75,
+          "greenwood_variance": 0.046875,
+          "pointwise_ci95": [
+            0.12794691759514576,
+            0.9605486422850784
+          ]
+        },
+        {
+          "time": 3.0,
+          "at_risk": 3,
+          "events": 0,
+          "censored": 1,
+          "survival": 0.75,
+          "greenwood_variance": 0.046875,
+          "pointwise_ci95": [
+            0.12794691759514576,
+            0.9605486422850784
+          ]
+        },
+        {
+          "time": 4.0,
+          "at_risk": 2,
+          "events": 1,
+          "censored": 0,
+          "survival": 0.375,
+          "greenwood_variance": 0.08203125,
+          "pointwise_ci95": [
+            0.010971121574844568,
+            0.8080010724813436
+          ]
+        },
+        {
+          "time": 5.0,
+          "at_risk": 1,
+          "events": 0,
+          "censored": 1,
+          "survival": 0.375,
+          "greenwood_variance": 0.08203125,
+          "pointwise_ci95": [
+            0.010971121574844568,
+            0.8080010724813436
+          ]
+        }
+      ],
+      "restricted_mean_time": 3.5
+    }
+  },
+  "input_sha256": "4075cc25f11dfb170b951ace5a2dd4bfcd88dbbe5602af97e8ce5c799991851c"
+}
+
+Exit code: 0
